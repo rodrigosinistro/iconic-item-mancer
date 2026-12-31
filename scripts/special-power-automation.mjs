@@ -1,6 +1,6 @@
 /**
  * Iconic Item Mancer — runtime of passive Iconic Item powers.
- * Foundry VTT 14 / Multiverse-D616 0.2.99+.
+ * Foundry VTT 14 / Multiverse-D616 0.3.17+.
  *
  * Bandaging may be represented on an Actor, an unlinked Token's synthetic
  * Actor (ActorDelta), or on the TokenDocument. Observe all three without
@@ -27,7 +27,7 @@ export function itemSpecialIds(item) {
 
 /** Owned gear is active; equipped weapons are active; Worn items can be removed. */
 export function itemUsable(item,actor) {
-  if (!item || !actor) return false;
+  if (!item || !actor || item.flags?.['multiverse-d616']?.nativeLot32Loan?.role==='original') return false;
   const parent=item.parent;
   // A synthetic Actor/ActorDelta may expose a different wrapper UUID for
   // the same embedded Item. Membership in actor.items is authoritative.

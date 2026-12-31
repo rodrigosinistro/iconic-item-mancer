@@ -97,14 +97,14 @@
         <p class="iim-lead">Poderes regulares tornam-se cópias independentes na aba <b>Poderes</b> do equipamento. Poderes especiais ficam documentados e são aplicados manualmente, salvo automações explicitamente integradas.</p>
         <div class="iim-tabs-grid">
           <section class="iim-power-panel">
-            <div class="iim-panel-head"><div><h3>Poderes do Multiverse D616</h3><small>Compêndio + poderes do mundo. Versões numeradas substituem versões inferiores da mesma família.</small></div></div>
+            <div class="iim-panel-head"><div><h3>Poderes do Multiverse D616</h3><small>Compêndios do D616 + poderes exclusivos do mundo. Versões numeradas substituem versões inferiores da mesma família.</small></div></div>
             <div class="iim-filter-row"><input id="iim-power-search" type="search" value="{{searchQuery}}" placeholder="Buscar poder por nome, set ou requisito..."><select id="iim-powerset-filter"><option value="">Todos os conjuntos</option>{{#each powerSets}}<option value="{{this}}">{{this}}</option>{{/each}}</select></div>
             <div class="iim-power-scroll" data-iim-scroll="regular">
               {{#each regularPowers}}
                 <article class="iim-regular-power-row {{#if selected}}selected{{/if}}" data-search="{{searchText}}" data-powerset="{{powerSet}}" {{#unless isVisible}}hidden{{/unless}}>
                   <label class="iim-power-pick-label">
                     <input type="checkbox" data-power-uuid="{{uuid}}" {{#if selected}}checked{{/if}}>
-                    <span class="iim-power-main"><span class="iim-power-title"><strong>{{name}}</strong><button type="button" class="iim-info-btn" data-iim-info="regular" data-power-uuid="{{uuid}}" title="Ver descrição do poder" aria-label="Ver descrição do poder"><i class="fas fa-circle-info"></i></button></span><small>{{powerSet}}{{#if prerequisites}} · Pré-requisito: {{prerequisites}}{{/if}}</small></span>
+                    <span class="iim-power-main"><span class="iim-power-title"><strong>{{name}}</strong><button type="button" class="iim-info-btn" data-iim-info="regular" data-power-uuid="{{uuid}}" title="Ver descrição do poder" aria-label="Ver descrição do poder"><i class="fas fa-circle-info"></i></button></span><small>{{powerSet}}{{#if prerequisites}} · Pré-requisito: {{prerequisites}}{{/if}}{{#if unavailable}} · Documento indisponível{{/if}}</small></span>
                   </label>
                   <span class="iim-pick-badge">{{pickCost}} pick(s)</span>
                 </article>
@@ -145,6 +145,15 @@
             </div>
           </section>
         {{/if}}
+        {{#if elementalPowers.length}}
+          <section class="iim-config-card"><div class="iim-config-title"><h3>Elemental Control</h3><span>Elemento da cópia associada</span></div>
+            <p class="iim-muted">Escolha o elemento de cada poder ou herde o elemento do portador. O custo em Power Picks não muda.</p>
+            <div class="iim-form-grid two">
+              {{#each elementalPowers}}<label>{{name}}<select data-power-element="{{uuid}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/each}}
+            </div>
+            {{#if plasmaNotice}}<div class="iim-alert warning"><i class="fas fa-triangle-exclamation"></i><span>{{plasmaNotice}}</span></div>{{/if}}
+          </section>
+        {{/if}}
         {{#if showReducedFocus}}<section class="iim-config-card"><h3>Reduced Focus</h3><label>Poder afetado<select data-bind="specialConfig.reducedFocusTarget"><option value="">— Selecione —</option>{{#each selectedRegularPowers}}<option value="{{uuid}}" {{#if (iimEq ../data.specialConfig.reducedFocusTarget uuid)}}selected{{/if}}>{{name}}</option>{{/each}}</select></label></section>{{/if}}
         {{#if showStackable}}<section class="iim-config-card"><h3>Stackable</h3><label>Poder numerado afetado<select data-bind="specialConfig.stackableTarget"><option value="">— Selecione —</option>{{#each numberedSelectedPowers}}<option value="{{uuid}}" {{#if (iimEq ../data.specialConfig.stackableTarget uuid)}}selected{{/if}}>{{name}}</option>{{/each}}</select></label></section>{{/if}}
         {{#if showEffectOptions}}<section class="iim-config-card"><h3>Effect Options</h3><label>Efeitos disponíveis<input data-bind="specialConfig.effectOptions" type="text" value="{{data.specialConfig.effectOptions}}" placeholder="Ex.: Fire, Electricity, Cold"></label></section>{{/if}}
@@ -166,7 +175,7 @@
           <section class="iim-review-card"><h3>{{data.name}}</h3><p><strong>Tipo:</strong> {{#if showWeapon}}Arma{{else}}Equipamento{{/if}}</p><p><strong>Origem:</strong> {{selectedOrigin.name}}</p><p>{{data.description}}</p></section>
           <section class="iim-review-card iim-pv-review"><span>POWER VALUE</span><strong>{{powerValue}}</strong><small>{{powerPicks}} picks − {{restrictionCount}} restrições</small></section>
         </div>
-        <section class="iim-review-card"><h3>Poderes regulares (associados ao Item)</h3>{{#if selectedRegularPowers.length}}<ul>{{#each selectedRegularPowers}}<li><strong>{{name}}</strong> — {{powerSet}} · {{pickCost}} pick(s)</li>{{/each}}</ul>{{else}}<p class="iim-muted">Nenhum.</p>{{/if}}</section>
+        <section class="iim-review-card"><h3>Poderes regulares (associados ao Item)</h3>{{#if selectedRegularPowers.length}}<ul>{{#each selectedRegularPowers}}<li><strong>{{displayName}}</strong> — {{powerSet}} · {{pickCost}} pick(s)</li>{{/each}}</ul>{{else}}<p class="iim-muted">Nenhum.</p>{{/if}}</section>
         <section class="iim-review-card"><h3>Propriedades especiais</h3>{{#if selectedSpecialPowers.length}}<ul>{{#each selectedSpecialPowers}}<li><b>{{displayName}}</b>{{#if detail}} — {{detail}}{{/if}}</li>{{/each}}</ul>{{else}}<p class="iim-muted">Nenhuma.</p>{{/if}}</section>
         <section class="iim-review-card"><h3>Configuração</h3>
           {{#if showWeapon}}<p><b>Arma:</b> {{data.weaponDetails.primaryMode}} · Dano {{data.weaponDetails.damageType}} · Melee {{data.weaponDetails.meleeRange}} / DM +{{data.weaponDetails.meleeDamageMultiplierBonus}} · Agility {{data.weaponDetails.agilityRange}} / DM +{{data.weaponDetails.agilityDamageMultiplierBonus}}</p>{{/if}}

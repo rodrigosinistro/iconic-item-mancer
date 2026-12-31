@@ -1,7 +1,34 @@
 /** Iconic Item rules and document adapters. No Foundry globals required. */
-export const VERSION = '2.0.8';
+export const VERSION = '2.1.0';
 export const MODULE_ID = 'iconic-item-mancer';
 export const SYSTEM_ID = 'multiverse-d616';
+export const SYSTEM_VERSION = '0.3.17';
+// Exact keys/labels of MULTIVERSE_D616.elements from system v0.3.17.
+export const ELEMENTS = Object.freeze({
+  plants:'Plants', air:'Air', earth:'Earth', electricity:'Electricity',
+  energy:'Energy', fire:'Fire', force:'Force', hellfire:'Hellfire', ice:'Ice',
+  iron:'Iron', sound:'Sound', water:'Water', toxin:'Toxin', chemical:'Chemical',
+  swarm:'Swarm', gravity:'Gravity', plasma:'Plasma'
+});
+export const isElementalPower = power => (power?.source?.system?.powerSet ?? power?.powerSet ?? power?.system?.powerSet)==='Elemental Control';
+export const isElementChoice = value => value==='' || (typeof value==='string' && Object.hasOwn(ELEMENTS,value));
+export function powerElement(draft,power){
+  if(!isElementalPower(power))return '';
+  if(Object.hasOwn(draft.powerElements||{},power.uuid) && isElementChoice(draft.powerElements[power.uuid])) return draft.powerElements[power.uuid];
+  return String(power.source?.system?.element ?? power.system?.element ?? power.element ?? '');
+}
+export const powerElementLabel = (draft,power) => {
+  const value=powerElement(draft,power);
+  return Object.hasOwn(ELEMENTS,value)?ELEMENTS[value]:value;
+};
+export const powerDisplayName = (draft,power) => {
+  const label=powerElementLabel(draft,power);
+  return label ? `${power.name} (${label})` : power.name;
+};
+// The actor's innate Plasma power hook does not inspect attached Power snapshots.
+// Keep the rule visible, but don't insert a trait onto an equipment document.
+export const PLASMA_NOTICE='Plasma: a Weakness: Cadmium do portador deve ser conferida pelo Narrador. No D616 v0.3.17, o traço automático de Plasma verifica poderes próprios do personagem, não cópias vinculadas a equipamentos.';
+
 export const RESTRICTION_CATEGORIES = [
   {id:'access',label:'Acesso',original:'Access'},
   {id:'challenging',label:'Desafiadora',original:'Challenging'},
@@ -32,7 +59,7 @@ export function formatRestrictionParts(id, parts) {
 export function defaultDraft() {
   return {
     name:'', description:'', image:'', itemType:'weapon', originUuid:'',
-    restrictions:[], narratorOverride:false, regularPowerUuids:[], specialPowerIds:[],
+    restrictions:[], narratorOverride:false, regularPowerUuids:[], powerElements:{}, specialPowerIds:[],
     specialConfig:{damageSwitch:'focus',effectOptions:'',negatiteMode:'penetration',reducedFocusTarget:'',stackableTarget:''},
     reliance:{type:'none',affected:''},
     weaponDetails:{primaryMode:'mle',activeMode:'mle',meleeRange:'Reach',agilityRange:'5',meleeDamageMultiplierBonus:0,agilityDamageMultiplierBonus:0,damageType:'health'}
@@ -80,6 +107,15 @@ export function validateDraft(draft,catalog) {
   if (!String(draft.name??'').trim()) errors.push('Informe o nome do item.');
   if (!['weapon','item'].includes(draft.itemType)) errors.push('Escolha Arma ou Equipamento.');
   if (!selection.origin) errors.push('Escolha a origem do item.');
+  if (selection.powers.length!==new Set(draft.regularPowerUuids||[]).size)
+    errors.push('Há poderes selecionados que não estão disponíveis. Remova a seleção indisponível.');
+  if(selection.powers.some(p=>p.unavailable))errors.push('Há poderes sem documento de origem ou cópia associada. Remova a seleção indisponível ou recupere o documento.');
+  for(const [uuid,element] of Object.entries(draft.powerElements||{})){
+    const power=selection.powers.find(p=>p.uuid===uuid);
+    if(!power || !isElementalPower(power) || !isElementChoice(element))
+      errors.push('Elemento inválido para '+(power?.name||uuid)+'.');
+  }
+  if (selection.powers.some(p=>isElementalPower(p)&&powerElement(draft,p)==='plasma')) warnings.push(PLASMA_NOTICE);
   if (!selection.powers.length && !selection.specials.some(p=>p.id!=='weapon'))
     errors.push('Selecione pelo menos um poder além da propriedade Weapon.');
   if (selection.restrictions.length!==(draft.restrictions||[]).length)
@@ -173,7 +209,7 @@ export function reconcileAttachedPowers(existing,previousManagedIds,selectedUuid
   }
   const generated=[];
   for (const uuid of wanted) {
-    const hit=list.find(p=>p.sourceUuid===uuid);
+    const hit=list.find(p=>p.sourceUuid===uuid&&managed.has(p.id))||list.find(p=>p.sourceUuid===uuid);
     if (hit) { generated.push(hit.id); continue; }
     const doc=documents.get(uuid);
     if (!doc) throw new Error(`Poder não encontrado para associar: ${uuid}`);
@@ -181,6 +217,20 @@ export function reconcileAttachedPowers(existing,previousManagedIds,selectedUuid
     list.push(snapshot); generated.push(snapshot.id);
   }
   return {list,managedPowerIds:generated};
+}
+/** Only explicitly changed elements may modify an existing snapshot. */
+export function applyPowerElements(reconciliation,draft,catalog){
+  for(const p of selectedEntries(draft,catalog).powers){
+    if(!isElementalPower(p)||!Object.hasOwn(draft.powerElements||{},p.uuid))continue;
+    const choice=draft.powerElements[p.uuid];
+    if(!isElementChoice(choice))throw new Error('Elemento inválido para '+p.name);
+    const entry=reconciliation.list.find(e=>e.sourceUuid===p.uuid&&reconciliation.managedPowerIds.includes(e.id));
+    if(entry){
+      entry.data.system??={};
+      entry.data.system.element=choice;
+    }
+  }
+  return reconciliation;
 }
 /** Reopening an old 1.x item does not discard any existing data. */
 export function draftFromItem(item) {

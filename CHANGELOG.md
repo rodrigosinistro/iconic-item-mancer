@@ -1,5 +1,18 @@
 # CHANGELOG — Iconic Item Mancer
 
+## 2.1.0 — 31/12/2026
+
+- Compatibilidade mínima do sistema atualizada para Multiverse-D616 v0.3.17 (Foundry v14).
+- Compêndios oficiais são a fonte prioritária: 400 poderes e 41 origens na v0.3.17, incluindo Burrow, Restoring Factor e Animal. Poderes exclusivos do mundo continuam disponíveis. Corrigida a deduplicação por família: 13 registros oficiais anteriormente ocultos agora permanecem disponíveis pelo UUID.
+- Elemental Control: escolha por poder entre os 17 elementos do D616, incluindo Gravity e Plasma, ou herança do elemento do portador. A configuração é salva na cópia nativa associada, sem alterar o Power Value.
+- Plasma apresenta aviso sobre Weakness: Cadmium; o sistema não associa automaticamente o traço ao portador a partir de poderes de equipamento.
+- Edição preserva as cópias existentes, efeitos, flags, IDs e anexos manuais; cópias existentes continuam editáveis mesmo se o documento original não estiver disponível.
+- Atalhos especiais capturam o personagem efetivamente exibido no HUD nativo (incluindo veículo e HUD persistente); não interceptam poderes regulares. Bloqueio de poderes de itens emprestados via Swap Items e de ações especiais no Time-Out.
+- Mantidos o visual, as 39 restrições, as 30 propriedades especiais e as regras de Power Value. Nenhum arquivo do sistema é modificado.
+- 44 testes automatizados aprovados; conferência adicional com os compêndios reais e as funções nativas de poderes permanentes da v0.3.17, além de round-trip do JSON do site v1.1.0.
+- Manifesto e instruções de publicação preparados para release v2.1.0. Publicação permanece manual.
+
+
 ## v2.0.8 — 2026-10-29
 - Preparação da versão estável aprovada para publicação manual no repositório `rodrigosinistro/iconic-item-mancer`.
 - `module.json` com versão 2.0.8, compatibilidade Foundry v14 / D616 v0.2.99+, URL do manifesto na branch `main` e link para download do ZIP na release `v2.0.8`.

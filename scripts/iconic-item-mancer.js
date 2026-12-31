@@ -1,9 +1,10 @@
-/** Iconic Item Mancer 2.0.8 — Foundry VTT 14 / Multiverse-D616 0.2.99. */
+/** Iconic Item Mancer 2.1.0 — Foundry VTT 14 / Multiverse-D616 0.3.17. */
 import {
-  VERSION, MODULE_ID, SYSTEM_ID, RESTRICTION_CATEGORIES, defaultDraft, clone, escapeHTML,
+  VERSION, MODULE_ID, SYSTEM_ID, SYSTEM_VERSION, RESTRICTION_CATEGORIES, defaultDraft, clone, escapeHTML,
   powerPickCost, powerFamilyKey, selectedEntries, specialIds, totals, validateDraft,
   weaponSystem, gearSystem, weaponModePatch, draftFromItem, reconcileAttachedPowers,
-  RESTRICTION_PARTS, parseRestrictionParts, formatRestrictionParts
+  RESTRICTION_PARTS, parseRestrictionParts, formatRestrictionParts,
+  ELEMENTS, isElementalPower, isElementChoice, powerElement, powerDisplayName, PLASMA_NOTICE, applyPowerElements
 } from './rules.mjs';
 import {registerSpecialPowerAutomation,diagnoseBandaging,cureWithBandaging,itemSpecialIds} from './special-power-automation.mjs';
 import {reconcileSpecialPowerSnapshots,migrateSpecialEquipmentItems} from './special-attached-powers.mjs';
@@ -25,7 +26,7 @@ const SPECIES=['Human','Mutant','Alien','Android','Asgardian','Atlantean','Vampi
 const TAGS=['Worthy','Heroic','Menacing','Anathema','Berserker','Bloodthirsty','Breathe Different'];
 const TEAMS=['Avengers','X-Men','Fantastic Four','Guardians of the Galaxy','S.H.I.E.L.D.','Hydra'];
 const TRAITS=['Anathema','Berserker','Bloodthirsty','Breathe Different','Extreme Appearance','Heroic','Menacing','Tech Reliance','Magic Reliance'];
-const WEAKNESSES=['Fire','Cold','Electricity','Sonic','Magic','Mental'];
+const WEAKNESSES=['Fire','Cold','Electricity','Sonic','Magic','Mental','Cadmium'];
 const rangeOptions=(min,max)=>Array.from({length:Math.max(0,max-min+1)},(_,i)=>String(min+i));
 function uniqueSuggestions(list){ return [...new Set((list||[]).map(v=>String(v||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,game?.i18n?.lang||undefined,{numeric:true})); }
 function restrictionFieldMeta(def,catalog){
@@ -67,17 +68,17 @@ function powerFromIndex(entry, uuid) {
   return {id:entry._id||entry.id, uuid, name:entry.name||'Poder',img:entry.img||'',
     powerSet:String(entry.system?.powerSet||'Basic').trim()||'Basic',
     numbered:Number(entry.system?.numbered)||0,prerequisites:entry.system?.prerequisites||'',
-    description:entry.system?.description||'',cost:entry.system?.cost||''};
+    description:entry.system?.description||'',cost:entry.system?.cost||'',element:entry.system?.element||''};
 }
 function packFor(name) {
   return game.packs?.get(`${SYSTEM_ID}.${name}`)
-    || game.packs?.find(p=>p.metadata?.packageName===SYSTEM_ID && p.metadata?.name===name);
+    || game.packs?.find?.(p=>p.metadata?.packageName===SYSTEM_ID && p.metadata?.name===name);
 }
 async function readIndex(name,fields) {
   const pack=packFor(name);
-  if (!pack) return [];
+  if (!pack) throw new Error(`Compêndio do Multiverse-D616 não encontrado: ${name}.`);
   const index=await pack.getIndex({fields});
-  return Array.from(index.values()).map(entry=>({entry,uuid:`Compendium.${pack.collection}.Item.${entry._id}`}));
+  return Array.from(index.values()).map(entry=>({entry,uuid:`Compendium.${pack.collection}.Item.${entry._id||entry.id}`}));
 }
 async function readCatalog() {
   async function readLocal(path) {
@@ -90,19 +91,26 @@ async function readCatalog() {
   const [restrictions,specials,originsIndex,powersIndex]=await Promise.all([
     readLocal('restrictions.json'),readLocal('special-powers.json'),
     readIndex('origins',['system.description','img']),
-    readIndex('powers',['system.powerSet','system.numbered','system.prerequisites','system.description','system.cost','img'])
+    readIndex('powers',['system.powerSet','system.numbered','system.prerequisites','system.description','system.cost','system.element','img'])
   ]);
   const origins=originsIndex.map(({entry,uuid})=>({uuid,name:entry.name,img:entry.img||'',description:entry.system?.description||''}));
   const worldPowers=Array.from(game.items?.contents||[]).filter(i=>i.type==='power')
     .map(doc=>({entry:doc,uuid:doc.uuid}));
-  // Compendium is the canonical source; World powers take precedence for duplicate names in the same set.
-  const unique=new Map();
-  for(const {entry,uuid} of [...powersIndex,...worldPowers]) {
-    const power=powerFromIndex(entry,uuid);
-    const key=powerFamilyKey(power)+`::${power.numbered||0}`;
-    unique.set(key,power);
+  // Canonical compendium records always win. Unique custom World powers remain available.
+  // Keep every official UUID. Do not use the numbered-family key to index
+  // the catalog: a few distinct official records share a family/number.
+  const catalogPowers=powersIndex.map(({entry,uuid})=>powerFromIndex(entry,uuid));
+  const exactNameKey=p=>`${p.powerSet.toLowerCase()}::${p.name.trim().toLowerCase()}`;
+  const canonicalKeys=new Set(catalogPowers.map(exactNameKey));
+  const customKeys=new Set();
+  for(const {entry,uuid} of worldPowers){
+    const power=powerFromIndex(entry,uuid),key=exactNameKey(power);
+    if(!canonicalKeys.has(key)&&!customKeys.has(key)){
+      catalogPowers.push(power);customKeys.add(key);
+    }
   }
-  const powers=[...unique.values()].sort((a,b)=>a.powerSet.localeCompare(b.powerSet,game.i18n.lang)||a.name.localeCompare(b.name,game.i18n.lang,{numeric:true}));
+  const powers=catalogPowers.sort((a,b)=>a.powerSet.localeCompare(b.powerSet,game.i18n.lang)||a.name.localeCompare(b.name,game.i18n.lang,{numeric:true}));
+  if(!origins.length||!powersIndex.length)throw new Error("Os compêndios de Origens ou Poderes estão vazios. Confira a instalação do sistema.");
   return {restrictions,specials,origins:origins.sort((a,b)=>a.name.localeCompare(b.name,game.i18n.lang)),powers};
 }
 function specialConfigSummary(power,draft,catalog){
@@ -122,13 +130,14 @@ function describe(draft,catalog){
   if(draft.description) items.push(`<p>${escapeHTML(draft.description).replaceAll('\n','<br>')}</p>`);
   items.push(`<p><strong>Origin:</strong> ${escapeHTML(s.origin?.name||'—')}</p>`);
   items.push('<h3>Powers</h3><ul>');
-  for(const p of s.powers) items.push(`<li>@UUID[${p.uuid}]{${escapeHTML(p.name)}} <small>(${powerPickCost(p)} pick${powerPickCost(p)===1?'':'s'})</small></li>`);
+  for(const p of s.powers) items.push(`<li>${p.snapshotOnly?`<strong>${escapeHTML(powerDisplayName(draft,p))}</strong>`:`@UUID[${p.uuid}]{${escapeHTML(powerDisplayName(draft,p))}}`} <small>(${powerPickCost(p)} pick${powerPickCost(p)===1?'':'s'})</small></li>`);
   for(const p of s.specials){
     const effect=game.i18n.lang==='pt-BR'?(p.effectPtBR||langDescription(p)):(p.effect||langDescription(p));
     const config=specialConfigSummary(p,draft,catalog);
     items.push(`<li><strong>${escapeHTML(langName(p))}</strong>${config?` — ${escapeHTML(config)}`:''}${effect?`<div><small><b>Efeito:</b> ${escapeHTML(effect)}</small></div>`:''}</li>`);
   }
   items.push('</ul>');
+  if(s.powers.some(p=>isElementalPower(p)&&powerElement(draft,p)==='plasma'))items.push(`<p><strong>${escapeHTML(PLASMA_NOTICE)}</strong></p>`);
   if(draft.itemType==='weapon') {
     const w=draft.weaponDetails;
     items.push(`<h3>Weapon</h3><p><b>Melee:</b> ${escapeHTML(w.meleeRange)} / DMB ${Number(w.meleeDamageMultiplierBonus)||0}<br><b>Agility:</b> ${escapeHTML(w.agilityRange)} / DMB ${Number(w.agilityDamageMultiplierBonus)||0}</p>`);
@@ -168,16 +177,36 @@ class IconicItemMancer extends foundry.applications.api.HandlebarsApplicationMix
   async _ensureCatalog(){
     if(this.loadingPromise)return this.loadingPromise;
     this.loadingPromise=readCatalog().then(async c=>{
-      // An older Iconic Item may reference a compendium Power that a World
-      // override displaced in the deduplicated catalog. Keep the saved UUID.
-      const missingPowers=(this.draft.regularPowerUuids||[]).filter(uuid=>!c.powers.some(p=>p.uuid===uuid));
-      for(const uuid of missingPowers){
-        try {const doc=await fromUuid(uuid);if(doc?.type==='power')c.powers.push(powerFromIndex(doc,uuid));}
+      // Existing attached snapshots are authoritative for edits, including imported
+      // web items and copies whose original compendium/world UUID no longer exists.
+      const snapshots=this.editItem?.flags?.[SYSTEM_ID]?.attachedPowers||[];
+      for(const uuid of this.draft.regularPowerUuids||[]){
+        const existing=c.powers.findIndex(p=>p.uuid===uuid);
+        const matches=e=>e.sourceUuid===uuid&&e.id&&e.data?.type==='power';
+        const managed=this.editItem?.flags?.[MODULE_ID]?.managedPowerIds||[];
+        const snap=snapshots.find(e=>matches(e)&&managed.includes(e.id))||snapshots.find(matches);
+        if(snap){
+          const original=existing>=0?c.powers[existing]:null;
+          const saved={...powerFromIndex(snap.data,uuid),id:original?.id||snap.id,snapshotOnly:!original,
+            // Missing legacy fields use the catalog labels, but the snapshot is
+            // never repaired or overwritten silently.
+            powerSet:snap.data.system?.powerSet||original?.powerSet||'Basic',
+            numbered:Number(snap.data.system?.numbered??original?.numbered)||0};
+          if(existing>=0)c.powers[existing]=saved;else c.powers.push(saved);
+          continue;
+        }
+        if(existing>=0)continue;
+        try {const doc=await fromUuid(uuid);if(doc?.type==='power'){c.powers.push(powerFromIndex(doc,uuid));continue;}}
         catch(error){console.warn(`${MODULE_ID} | Poder legado indisponível: ${uuid}`,error);}
+        // Keep unavailable selections visible so an old item can be repaired.
+        const saved=this.editItem?.flags?.[MODULE_ID]?.powers?.regular?.find(p=>p.uuid===uuid);
+        if(saved)c.powers.push({...saved,unavailable:true,name:saved.name||uuid,description:'Origem indisponível. Remova esta seleção ou recupere o documento.'});
       }
       if(this.draft.originUuid&&!c.origins.some(o=>o.uuid===this.draft.originUuid)){
         try {const origin=await fromUuid(this.draft.originUuid);if(origin?.type==='origin')c.origins.push({uuid:origin.uuid,name:origin.name,description:origin.system?.description||''});}
         catch(error){console.warn(`${MODULE_ID} | Origem legada indisponível`,error);}
+        const original=this.editItem?.flags?.[MODULE_ID]?.origin;
+        if(original?.name&&!c.origins.some(o=>o.uuid===this.draft.originUuid))c.origins.push({uuid:this.draft.originUuid,name:original.name,description:'Origem registrada no item original.'});
       }
       this.catalog=c;return c;
     }).catch(error=>{
@@ -224,7 +253,13 @@ class IconicItemMancer extends foundry.applications.api.HandlebarsApplicationMix
       specialPowers:catalog.specials.filter(p=>p.id!=='weapon').map(p=>({...p,displayName:langName(p),displayDescription:langDescription(p),
         displayEffect:game.i18n.lang==='pt-BR'?(p.effectPtBR||p.descriptionPtBR||p.description):(p.effect||p.description||p.effectPtBR),
         selected:specialSelected.has(p.id)})),
-      selectedRegularPowers:selection.powers.map(p=>({...p,pickCost:powerPickCost(p)})),
+      selectedRegularPowers:selection.powers.map(p=>({...p,displayName:powerDisplayName(draft,p),pickCost:powerPickCost(p)})),
+      elementalPowers:selection.powers.filter(isElementalPower).map(p=>{
+        const value=powerElement(draft,p);
+        return {...p,options:[{value:'',label:'Herdar elemento do portador'},...Object.entries(ELEMENTS).map(([value,label])=>({value,label})),
+          ...(!isElementChoice(value)?[{value,label:`Elemento existente: ${value}`}]:[])].map(o=>({...o,selected:o.value===value}))};
+      }),
+      plasmaNotice:selection.powers.some(p=>isElementalPower(p)&&powerElement(draft,p)==='plasma')?PLASMA_NOTICE:'',
       selectedSpecialPowers:selection.specials.map(p=>({...p,displayName:langName(p),detail:specialConfigSummary(p,draft,catalog)})),
       selectedRestrictions:selection.restrictions.map(r=>({...r,displayName:langName(r)})),
       numberedSelectedPowers:selection.powers.filter(p=>p.numbered>0),
@@ -385,6 +420,13 @@ class IconicItemMancer extends foundry.applications.api.HandlebarsApplicationMix
       return;
     }
     if(el.dataset.restrictionId){this._toggleRestriction(el);return;}
+    if(el.dataset.powerElement){
+      const uuid=el.dataset.powerElement,power=this.catalog.powers.find(p=>p.uuid===uuid);
+      if(isElementalPower(power)&&this.draft.regularPowerUuids.includes(uuid)&&isElementChoice(el.value)){
+        this.draft.powerElements[uuid]=el.value;this._rerender();
+      }
+      return;
+    }
     if(el.dataset.powerUuid){this._toggleRegularPower(el);return;}
     if(el.dataset.specialId){this._toggleSpecialPower(el);return;}
   }
@@ -421,6 +463,7 @@ class IconicItemMancer extends foundry.applications.api.HandlebarsApplicationMix
       selected.push(uuid);
     }
     this.draft.regularPowerUuids=selected;
+    for(const key of Object.keys(this.draft.powerElements||{}))if(!selected.includes(key))delete this.draft.powerElements[key];
     for(const key of ['stackableTarget','reducedFocusTarget'])if(!selected.includes(this.draft.specialConfig[key]))this.draft.specialConfig[key]='';
     this._rerender();
   }
@@ -520,7 +563,9 @@ class IconicItemMancer extends foundry.applications.api.HandlebarsApplicationMix
   }
   async _sourceDocuments(uuids){
     const docs=new Map();
+    const attached=this.editItem?.flags?.[SYSTEM_ID]?.attachedPowers||[];
     for(const uuid of uuids){
+      if(attached.some(e=>e.sourceUuid===uuid&&e.id&&e.data?.type==='power'))continue;
       const document=await fromUuid(uuid);
       if(!document||document.type!=='power')throw new Error(`Não foi possível carregar o poder: ${uuid}`);
       docs.set(uuid,document);
@@ -530,7 +575,7 @@ class IconicItemMancer extends foundry.applications.api.HandlebarsApplicationMix
   _makeFlags(managedPowerIds){
     const s=selectedEntries(this.draft,this.catalog),t=totals(this.draft,this.catalog);
     return {
-      schema:3,isIconicItem:true,moduleVersion:VERSION,
+      schema:3,isIconicItem:true,moduleVersion:VERSION,systemVersion:game.system?.version||SYSTEM_VERSION,
       rulesSource:'Marvel Multiverse RPG — Avengers Expansion, Iconic Items',
       sourceDescription:this.draft.description,
       origin:s.origin?{name:s.origin.name,uuid:s.origin.uuid}:null,
@@ -562,7 +607,7 @@ class IconicItemMancer extends foundry.applications.api.HandlebarsApplicationMix
       const docs=await this._sourceDocuments(selected);
       const prev=this.editItem?.flags?.[MODULE_ID]||{};
       const existing=this.editItem?.flags?.[SYSTEM_ID]?.attachedPowers||[];
-      const reconciliation=reconcileAttachedPowers(existing,prev.managedPowerIds||[],selected,docs,idFn);
+      const reconciliation=applyPowerElements(reconcileAttachedPowers(existing,prev.managedPowerIds||[],selected,docs,idFn),this.draft,this.catalog);
       const specialPowerSnapshots=reconcileSpecialPowerSnapshots(reconciliation.list,
         selectedEntries(this.draft,this.catalog).specials,idFn);
       const flags=this._makeFlags(reconciliation.managedPowerIds),description=describe(this.draft,this.catalog);
@@ -717,7 +762,16 @@ async function migrateOneSpecialItem(item){
 }
 Hooks.once('ready',()=>{
   if(game.system?.id!==SYSTEM_ID){ui.notifications?.warn?.('Iconic Item Mancer precisa do sistema Multiverse-D616.');return;}
-  registerSpecialHudHandlers();
+  // Reuse the system's actual HUD singleton (pinned actor, vehicle member,
+  // astral projection), not the first controlled token as a proxy.
+  void import('../../../systems/multiverse-d616/scripts/native-action-hud.mjs').then(({nativeActionHud})=>{
+    registerSpecialHudHandlers({resolveHudContext:()=>({actor:nativeActionHud.selectedActor,token:nativeActionHud.hudActionToken})});
+  }).catch(error=>{
+    console.error(`[${MODULE_ID}] Não foi possível conectar ao HUD nativo.`,error);
+    // Keep the socket/manual automation active; do not guess an actor from the
+    // controlled token when a persistent/vehicle HUD may represent another.
+    registerSpecialHudHandlers({resolveHudContext:()=>({actor:null,token:null})});
+  });
   void migrateSpecials().catch(error=>console.error(`[${MODULE_ID}] Migração inicial`,error));
 });
 Hooks.on('canvasReady',()=>{void migrateSpecials().catch(error=>console.error(`[${MODULE_ID}] Migração em canvas`,error));});

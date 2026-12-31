@@ -7,7 +7,7 @@
       "name": "RodrigoSinistro"
     }
   ],
-  "version": "2.0.8",
+  "version": "2.1.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -18,8 +18,8 @@
         "id": "multiverse-d616",
         "type": "system",
         "compatibility": {
-          "minimum": "0.2.99",
-          "verified": "0.2.99"
+          "minimum": "0.3.17",
+          "verified": "0.3.17"
         }
       }
     ]
@@ -47,6 +47,6 @@
   "readme": "https://github.com/rodrigosinistro/iconic-item-mancer#readme",
   "changelog": "https://github.com/rodrigosinistro/iconic-item-mancer/blob/main/CHANGELOG.md",
   "manifest": "https://raw.githubusercontent.com/rodrigosinistro/iconic-item-mancer/main/module.json",
-  "download": "https://github.com/rodrigosinistro/iconic-item-mancer/releases/download/v2.0.8/iconic-item-mancer-v2.0.8.zip",
+  "download": "https://github.com/rodrigosinistro/iconic-item-mancer/releases/download/v2.1.0/iconic-item-mancer-v2.1.0.zip",
   "bugs": "https://github.com/rodrigosinistro/iconic-item-mancer/issues"
 }

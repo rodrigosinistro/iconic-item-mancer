@@ -32,7 +32,7 @@ export async function activateIconicSpecial(item,powerId,{gameInstance=globalThi
   if(!entry)return false;
   const actor=item.actor;
   if(!actor){globalThis.ui?.notifications?.warn?.('Adicione o Item Icônico ao inventário de um personagem.');return true;}
-  if(!itemUsable(item,actor)){
+  if(item.flags?.[SYS]?.nativeLot32Loan?.role==='original'||!itemUsable(item,actor)){
     globalThis.ui?.notifications?.warn?.('É necessário equipar ou vestir o Item Icônico para usar este poder.');return true;
   }
   const key=`${actor.uuid}:${powerId}`;
@@ -55,20 +55,31 @@ export async function activateIconicSpecial(item,powerId,{gameInstance=globalThi
 }
 /** Guard native D616 roll handler; special powers are informational unless
  * explicitly supported. Listener in capture phase runs before the system. */
-export function interceptSpecialHudClick(event,{gameInstance=globalThis.game,canvasInstance=globalThis.canvas}={}){
+export function interceptSpecialHudClick(event,{gameInstance=globalThis.game,canvasInstance=globalThis.canvas,resolveHudContext=null}={}){
   const button=event.target?.closest?.('.mmrpg-native-action-hud__action.attached-power[data-power-id]');
-  if(!button)return false;
-  const actor=selectedHudActor({gameInstance,canvasInstance});
+  if(!button||button.disabled)return false;
+  const context=typeof resolveHudContext==='function'?resolveHudContext():{
+    actor:selectedHudActor({gameInstance,canvasInstance}),token:canvasInstance?.tokens?.controlled?.[0]??null
+  };
+  const actor=context?.actor;
   const item=actor?.items?.get?.(button.dataset.itemId);
   const entry=powerEntry(item,button.dataset.powerId);
   if(!entry)return false;
   event.preventDefault();event.stopImmediatePropagation();
-  void activateIconicSpecial(item,entry.id,{gameInstance,token:canvasInstance?.tokens?.controlled?.[0]??null});
+  if(gameInstance?.multiverseD616?.turnTracker?.canActDuringTimeOut?.(actor)===false){
+    globalThis.ui?.notifications?.warn?.('Time-Out: personagem congelado.');return true;
+  }
+  // A vehicle's selected token may belong to a different actor than the
+  // HUD member. Never pass that other token into Bandaging's condition cure.
+  const token=context?.token;
+  const tokenActor=token?.actor??token?.document?.actor;
+  const ownToken=tokenActor&&(tokenActor===actor||(actor?.uuid&&tokenActor.uuid===actor.uuid))?token:null;
+  void activateIconicSpecial(item,entry.id,{gameInstance,token:ownToken});
   return true;
 }
 export function interceptSpecialSheetClick(event,item,gameInstance=globalThis.game){
   const button=event.target?.closest?.('.mm-attached-power-use');
-  if(!button)return false;
+  if(!button||button.disabled||item?.isOwner===false)return false;
   const row=button.closest('.mm-attached-power[data-attached-power-id]');
   const entry=powerEntry(item,row?.dataset.attachedPowerId);
   if(!entry)return false;
@@ -76,8 +87,8 @@ export function interceptSpecialSheetClick(event,item,gameInstance=globalThis.ga
   void activateIconicSpecial(item,entry.id,{gameInstance});
   return true;
 }
-export function registerSpecialHudHandlers({gameInstance=globalThis.game,documentInstance=globalThis.document}={}){
-  documentInstance?.addEventListener?.('click',event=>interceptSpecialHudClick(event,{gameInstance}),true);
+export function registerSpecialHudHandlers({gameInstance=globalThis.game,documentInstance=globalThis.document,resolveHudContext=null}={}){
+  documentInstance?.addEventListener?.('click',event=>interceptSpecialHudClick(event,{gameInstance,resolveHudContext}),true);
   gameInstance?.socket?.on?.(`module.${MOD}`,async(data,senderId)=>{
     if(data?.action!=='bandaging'||!gameInstance?.user?.isGM)return;
     const actor=await globalThis.fromUuid?.(data.actorUuid).catch(()=>null);

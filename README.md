@@ -1,6 +1,6 @@
 # Iconic Item Mancer
 
-Assistente de criação e edição de **Iconic Items** para **Marvel Multiverse RPG**, desenvolvido como módulo independente para **Foundry VTT v14** e para o sistema **Multiverse D616 v0.2.99+**.
+Assistente de criação e edição de **Iconic Items** para **Marvel Multiverse RPG**, desenvolvido como módulo independente para **Foundry VTT v14** e para o sistema **Multiverse D616 v0.3.17+**.
 
 O módulo permite criar **armas** e **equipamentos** icônicos com poderes associados ao próprio Item. A interface segue a identidade visual do Charactermancer do D616.
 
@@ -9,7 +9,8 @@ O módulo permite criar **armas** e **equipamentos** icônicos com poderes assoc
 - Botão **Criar Iconic Item** no diretório **Itens** do Foundry.
 - Assistente em seis etapas: **Básico → Origem → Restrições → Poderes → Configuração → Revisão**.
 - Seleção de **Arma** (`weapon`) ou **Equipamento** (`item`).
-- Origens e poderes comuns carregados dos compêndios do D616; restrições e poderes especiais definidos pelo catálogo do módulo.
+- Origens e poderes comuns carregados dos compêndios do D616 (na v0.3.17: 41 origens e 400 poderes). Todos os UUIDs oficiais são mantidos. Poderes exclusivos do mundo continuam disponíveis; cópias com o mesmo nome e conjunto não substituem o registro oficial; restrições e poderes especiais definidos pelo catálogo do módulo.
+- Godzilla Sourcebook: Burrow, Restoring Factor, origem Animal, 17 elementos de Elemental Control (incluindo Gravity e Plasma). A etapa Configuração permite definir o elemento de cada cópia associada ou herdar o do portador. Plasma exibe aviso de Weakness: Cadmium para revisão do Narrador.
 - Restrições com campos de seleção, sugestões pesquisáveis e validação dos valores; Habilidade mínima de **2 a 9**, Multiplicador de Dano mínimo de **2 a 6**.
 - Cálculo de **Power Value** com custo dos poderes numerados e redução por restrições.
 - **Poderes regulares e especiais** associados ao equipamento como cópias independentes do tipo `Power`, na estrutura nativa `flags.multiverse-d616.attachedPowers`.
@@ -25,8 +26,8 @@ O módulo permite criar **armas** e **equipamentos** icônicos com poderes assoc
 | Dependência | Versão |
 | --- | --- |
 | Foundry Virtual Tabletop | v14 |
-| Sistema de RPG | `multiverse-d616` v0.2.99 ou superior |
-| Módulo | Iconic Item Mancer v2.0.8 |
+| Sistema de RPG | `multiverse-d616` v0.3.17 ou superior |
+| Módulo | Iconic Item Mancer v2.1.0 |
 
 Este repositório contém **somente o módulo**. O sistema Multiverse D616 não é alterado nem incluído neste pacote.
 
@@ -41,17 +42,26 @@ Este repositório contém **somente o módulo**. O sistema Multiverse D616 não 
 
 3. Instale e ative **Iconic Item Mancer** no mundo que usa o Multiverse D616.
 
-**Manual:** baixe o arquivo da release `iconic-item-mancer-v2.0.8.zip` e extraia a pasta `iconic-item-mancer/` para `FoundryVTT/Data/modules/`. Recarregue o Foundry e ative o módulo.
+**Manual:** baixe o arquivo da release `iconic-item-mancer-v2.1.0.zip` e extraia a pasta `iconic-item-mancer/` para `FoundryVTT/Data/modules/`. Recarregue o Foundry e ative o módulo.
 
 ## Como usar
 
 1. Na barra lateral do Foundry, abra **Itens** e clique em **Criar Iconic Item**.
 2. Selecione Arma ou Equipamento, defina Origem, Restrições e Poderes.
-3. Ajuste configurações da arma e **Iconic Reliance** na etapa **Configuração**.
+3. Ajuste configurações da arma, elemento dos poderes de Elemental Control e **Iconic Reliance** na etapa **Configuração**.
 4. Revise os valores e crie o item. Adicione-o ao inventário do personagem.
 5. Para usar poderes do equipamento, abra a aba **Poderes** desse item ou os atalhos do HUD do D616. Armas devem estar equipadas quando a mecânica exigir.
 
 Os poderes especiais ficam disponíveis como poderes associados; **a presença no HUD não significa que todos tenham automação**. Os poderes sem regra automatizada mostram a descrição para aplicação pelo Narrador.
+
+## Integração com o D616 v0.3.17
+
+- Os poderes permanentes Burrow e Restoring Factor usam a automação nativa do sistema; não são replicados como novos poderes do personagem.
+- A seleção Gravity/Plasma altera somente a cópia de cada poder associado. O catálogo de origem, os outros poderes e o Power Value não mudam.
+- A regra automática de Weakness: Cadmium do sistema v0.3.17 verifica poderes próprios do personagem, não os poderes de equipamento. O Mancer informa a necessidade de avaliação, sem conceder/remover o traço automaticamente.
+- O HUD usa o personagem efetivamente exibido pelo HUD nativo, inclusive no modo persistente, em veículos e projeções. Os poderes regulares continuam sob controle do D616.
+- As cópias já associadas, incluindo itens importados do Iconic Item Mancer Web, podem ser editadas mesmo se a origem do poder não estiver mais disponível. Alterações explícitas de elemento não apagam outras personalizações.
+- O pacote foi verificado com testes automatizados e as fontes da v0.3.17. Recomenda-se confirmar a execução em um mundo local antes de publicar.
 
 ## Power Value e restrições
 
@@ -83,8 +93,8 @@ O módulo não restaura Health perdido pelo Sangramento.
 ## Publicação de uma versão no GitHub (mantenedores)
 
 1. Atualize os arquivos e pastas **dentro de `iconic-item-mancer/`** na raiz da branch `main` (em especial `module.json`, scripts, estilos, templates, dados, traduções, README e CHANGELOG). **Não coloque uma pasta `iconic-item-mancer/` adicional dentro da raiz do repositório.**
-2. Crie uma release com a tag **`v2.0.8`**.
-3. Anexe à release o arquivo **`iconic-item-mancer-v2.0.8.zip`**, mantendo exatamente esse nome.
+2. Crie uma release com a tag **`v2.1.0`**.
+3. Anexe à release o arquivo **`iconic-item-mancer-v2.1.0.zip`**, mantendo exatamente esse nome.
 4. Verifique se a URL de `download` em `module.json` coincide com a release criada. O arquivo contém a pasta `iconic-item-mancer/`, pronta para instalação manual pelo Foundry.
 
 > A atualização do repositório e a criação da release são ações manuais do mantenedor; este pacote não publica nada automaticamente.
