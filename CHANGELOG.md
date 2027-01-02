@@ -1,4 +1,13 @@
-# CHANGELOG — Iconic Item Mancer
+# CHANGELOG — Multiverse-D616 - Iconic Item Mancer
+
+## 2.1.1 — 01/01/2027
+
+- Título do módulo padronizado para **Multiverse-D616 - Iconic Item Mancer**, no manifesto, na janela do assistente, nas traduções e no registro de inicialização do console.
+- Versão interna e URL do ZIP da release sincronizadas; README atualizado com instruções permanentes de instalação e publicação.
+- ID, chaves persistidas, compatibilidade com Foundry VTT 14 e Multiverse-D616 v0.3.17 ou superior preservados.
+- Nenhuma alteração nas regras, nos catálogos, na automação, nas migrações ou nos dados dos itens existentes.
+- 45 testes automatizados aprovados, incluindo verificação do novo título e do ID original.
+- Pacote preparado para publicação manual; nenhum envio ao GitHub realizado.
 
 ## 2.1.0 — 31/12/2026
 

@@ -1,13 +1,13 @@
 {
   "id": "iconic-item-mancer",
-  "title": "Marvel Multiverse — Iconic Item Mancer",
+  "title": "Multiverse-D616 - Iconic Item Mancer",
   "description": "Assistente independente para criar e editar armas e equipamentos icônicos com poderes nativamente associados no Multiverse-D616.",
   "authors": [
     {
       "name": "RodrigoSinistro"
     }
   ],
-  "version": "2.1.0",
+  "version": "2.1.1",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -47,6 +47,6 @@
   "readme": "https://github.com/rodrigosinistro/iconic-item-mancer#readme",
   "changelog": "https://github.com/rodrigosinistro/iconic-item-mancer/blob/main/CHANGELOG.md",
   "manifest": "https://raw.githubusercontent.com/rodrigosinistro/iconic-item-mancer/main/module.json",
-  "download": "https://github.com/rodrigosinistro/iconic-item-mancer/releases/download/v2.1.0/iconic-item-mancer-v2.1.0.zip",
+  "download": "https://github.com/rodrigosinistro/iconic-item-mancer/releases/download/v2.1.1/iconic-item-mancer-v2.1.1.zip",
   "bugs": "https://github.com/rodrigosinistro/iconic-item-mancer/issues"
 }

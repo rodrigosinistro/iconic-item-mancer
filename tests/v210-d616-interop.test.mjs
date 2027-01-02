@@ -48,9 +48,19 @@ const {IconicItemMancer,readCatalog,describe}=await import('../scripts/iconic-it
 
 test('manifest, module and release name target D616 v0.3.17',()=>{
   const manifest=JSON.parse(readFileSync(new URL('../module.json',import.meta.url),'utf8'));
-  assert.equal(VERSION,'2.1.0');assert.equal(SYSTEM_VERSION,'0.3.17');
+  assert.equal(VERSION,'2.1.1');assert.equal(SYSTEM_VERSION,'0.3.17');
   assert.equal(manifest.version,VERSION);assert.equal(manifest.relationships.systems[0].compatibility.minimum,SYSTEM_VERSION);
-  assert.match(manifest.download,/\/v2\.1\.0\/iconic-item-mancer-v2\.1\.0\.zip$/);
+  assert.match(manifest.download,/\/v2\.1\.1\/iconic-item-mancer-v2\.1\.1\.zip$/);
+});
+test('module title follows the Multiverse-D616 convention without changing its identity',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../module.json',import.meta.url),'utf8'));
+  assert.equal(manifest.title,'Multiverse-D616 - Iconic Item Mancer');
+  assert.equal(manifest.id,'iconic-item-mancer');
+  assert.equal(IconicItemMancer.DEFAULT_OPTIONS.window.title,manifest.title);
+  for(const lang of ['en','pt-BR']){
+    const data=JSON.parse(readFileSync(new URL('../lang/'+lang+'.json',import.meta.url),'utf8'));
+    assert.equal(data.ICONICITEMMANCER.Title,manifest.title);
+  }
 });
 test('canonical compendia win over stale world copies; unique custom powers are kept',async()=>{
   const c=await readCatalog();

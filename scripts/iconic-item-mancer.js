@@ -1,4 +1,4 @@
-/** Iconic Item Mancer 2.1.0 — Foundry VTT 14 / Multiverse-D616 0.3.17. */
+/** Iconic Item Mancer 2.1.1 — Foundry VTT 14 / Multiverse-D616 0.3.17. */
 import {
   VERSION, MODULE_ID, SYSTEM_ID, SYSTEM_VERSION, RESTRICTION_CATEGORIES, defaultDraft, clone, escapeHTML,
   powerPickCost, powerFamilyKey, selectedEntries, specialIds, totals, validateDraft,
@@ -156,7 +156,7 @@ function describe(draft,catalog){
 class IconicItemMancer extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id:'iconic-item-mancer-app',classes:['iconic-item-mancer','mmc-app'],tag:'div',
-    window:{frame:true,positioned:true,title:'Marvel Multiverse — Iconic Item Mancer',icon:'fa-solid fa-gem',resizable:true,minimizable:true},
+    window:{frame:true,positioned:true,title:'Multiverse-D616 - Iconic Item Mancer',icon:'fa-solid fa-gem',resizable:true,minimizable:true},
     position:{width:1100,height:700}
   };
   static PARTS={wizard:{template:`${base}/templates/wizard.hbs`}};
@@ -718,7 +718,7 @@ Hooks.once('init',()=>{
   Handlebars.registerHelper('iimEq',(a,b)=>a===b);
   game.iconicItemMancer={version:VERSION,open:()=>new IconicItemMancer().render(true),edit:item=>new IconicItemMancer({item}).render(true),switchWeaponMode,
     diagnoseBandaging:()=>automationRuntime?.inspect?.()??diagnoseBandaging(),rescanBandaging:()=>automationRuntime?.scan(),checkBandaging:checkItemBandaging};
-  console.log(`${MODULE_ID} | v${VERSION} inicializado`);
+  console.log(`Multiverse-D616 - Iconic Item Mancer | v${VERSION} inicializado`);
 });
 Hooks.on('renderItemDirectory',attachDirectoryButton);
 Hooks.on('renderItemSheet',(app,html)=>enhanceItemSheet(app,html));

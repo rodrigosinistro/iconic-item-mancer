@@ -1,5 +1,5 @@
 /** Iconic Item rules and document adapters. No Foundry globals required. */
-export const VERSION = '2.1.0';
+export const VERSION = '2.1.1';
 export const MODULE_ID = 'iconic-item-mancer';
 export const SYSTEM_ID = 'multiverse-d616';
 export const SYSTEM_VERSION = '0.3.17';

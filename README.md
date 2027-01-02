@@ -1,4 +1,4 @@
-# Iconic Item Mancer
+# Multiverse-D616 - Iconic Item Mancer
 
 Assistente de criação e edição de **Iconic Items** para **Marvel Multiverse RPG**, desenvolvido como módulo independente para **Foundry VTT v14** e para o sistema **Multiverse D616 v0.3.17+**.
 
@@ -27,7 +27,6 @@ O módulo permite criar **armas** e **equipamentos** icônicos com poderes assoc
 | --- | --- |
 | Foundry Virtual Tabletop | v14 |
 | Sistema de RPG | `multiverse-d616` v0.3.17 ou superior |
-| Módulo | Iconic Item Mancer v2.1.0 |
 
 Este repositório contém **somente o módulo**. O sistema Multiverse D616 não é alterado nem incluído neste pacote.
 
@@ -40,9 +39,9 @@ Este repositório contém **somente o módulo**. O sistema Multiverse D616 não 
 
    `https://raw.githubusercontent.com/rodrigosinistro/iconic-item-mancer/main/module.json`
 
-3. Instale e ative **Iconic Item Mancer** no mundo que usa o Multiverse D616.
+3. Instale e ative **Multiverse-D616 - Iconic Item Mancer** no mundo que usa o Multiverse D616.
 
-**Manual:** baixe o arquivo da release `iconic-item-mancer-v2.1.0.zip` e extraia a pasta `iconic-item-mancer/` para `FoundryVTT/Data/modules/`. Recarregue o Foundry e ative o módulo.
+**Manual:** baixe o arquivo da [release](https://github.com/rodrigosinistro/iconic-item-mancer/releases) correspondente à versão desejada e extraia a pasta `iconic-item-mancer/` para `FoundryVTT/Data/modules/`. Recarregue o Foundry e ative o módulo.
 
 ## Como usar
 
@@ -93,8 +92,8 @@ O módulo não restaura Health perdido pelo Sangramento.
 ## Publicação de uma versão no GitHub (mantenedores)
 
 1. Atualize os arquivos e pastas **dentro de `iconic-item-mancer/`** na raiz da branch `main` (em especial `module.json`, scripts, estilos, templates, dados, traduções, README e CHANGELOG). **Não coloque uma pasta `iconic-item-mancer/` adicional dentro da raiz do repositório.**
-2. Crie uma release com a tag **`v2.1.0`**.
-3. Anexe à release o arquivo **`iconic-item-mancer-v2.1.0.zip`**, mantendo exatamente esse nome.
+2. Crie uma release com a tag `v` seguida da versão indicada em `module.json`.
+3. Anexe à release o arquivo **`iconic-item-mancer-v<VERSÃO>.zip`**, substituindo `<VERSÃO>` pela versão indicada no manifesto.
 4. Verifique se a URL de `download` em `module.json` coincide com a release criada. O arquivo contém a pasta `iconic-item-mancer/`, pronta para instalação manual pelo Foundry.
 
 > A atualização do repositório e a criação da release são ações manuais do mantenedor; este pacote não publica nada automaticamente.
